@@ -42,11 +42,12 @@ Public plaintext items remain supported; private items use the encrypted discove
 
 One **listing model** covers sales, free distribution, tips, donations, subscriptions, paid upgrades, dataset access, and **compute marketplace** time (hosting a game server, AI codegen worker, media generation, test/dev sandboxes).
 
-Each **offer** references exactly one sellable **content object** (or a defined bundle of objects) and specifies:
+Each **offer** references exactly one **content object**. A multi-item sale uses one object whose body lists other object ids (a bundle is an object, not a second offer shape). The offer specifies:
 
 - **Price:** `0` = free; open-ended amount = tip or donation; recurring terms = subscription.
 - **License terms:** reference to a license object or embedded terms hash.
 - **Payment rail and ledger of record:** exactly **one** rail and **one** ledger per listing (e.g. Ethereum L2 USDC via a named processor contract, or fiat via Stripe with an off-chain entitlement record). Mixed or ambiguous rails on the same listing are invalid.
+- **Platform fee:** when the creator shares revenue with the platform, the fee is a **stated field on the offer** (amount or basis points) so the buyer sees the split before paying.
 
 **Payment → ACL grant:** a successful payment (or confirmed tip) mints or extends a SociACL grant on the purchased object (or delegate scope). Smart contracts handle **settlement only** (move value wallet-to-wallet or processor-to-creator); they do not run application logic. The app records the grant; CHECK enforces access.
 
@@ -58,7 +59,7 @@ Network identity and mutual peering follow **signed genesis**, delegated operati
 
 **Bridges** (Bluesky, Nostr, ActivityPub, gittr, etc.) map foreign posts and follow edges onto **content objects** and **graph edges**. Bridges are adapters: they translate into the four primitives and never define parallel ownership or ACL models. Inbound pull and explicit outbound actions in s3r.ch today (e.g. Nostr/ActivityPub ingest and outbound) are early instances; the target state is symmetric read/write through the same object and graph types.
 
-**First contact** for unknown senders uses the public ciphertext queue on Spanopticon ([first-contact transport](https://github.com/s3r-ch/s3r.ch/blob/master/docs/first-contact.md)): encrypted introductions before a private contact lane and grant exist. That transport is separate from identity admission; the service stores ciphertext only.
+Unknown-sender introductions use [public first-contact ciphertext transport](https://github.com/s3r-ch/s3r.ch/blob/master/docs/first-contact.md) (orthogonal to graph edges).
 
 ## Composition
 
@@ -66,7 +67,7 @@ Network identity and mutual peering follow **signed genesis**, delegated operati
 | --- | --- |
 | Social feed post | Content object + graph (followers see via CHECK + discovery inbox) |
 | Game build or mod | Content object + offer (free or paid) + graph (creator follow) |
-| Tip or donation | Offer (open price) → payment → grant (optional vanity badge object) |
+| Tip or donation | Offer (open price) → payment → grant |
 | Steam-like purchase | Offer + payment rail + ACL grant on build/object |
 | Hosted multiplayer / live debug | Compute marketplace workload + content objects (rules, models, builds) + contact lanes (WebRTC/Gun as today) |
 | AI-generated live game | Hosted workload + streaming content objects + same contact lanes; generation services are products on offers and compute, not new core types |
@@ -81,7 +82,7 @@ Other networks can implement the same four primitives behind an open protocol an
 
 **Later:** Cosmos and Solana as additional linked wallets and optional settlement rails, each with a single ledger per offer.
 
-Custody: s3r.ch and Spanopticon **do not** hold user funds. Fiat flows use existing licensed processors; on-chain settlement is **wallet-to-wallet** (or processor-mediated with no platform float). Platform fees, if any, are a separate explicit transfer in the same transaction model.
+Custody: s3r.ch and Spanopticon **do not** hold user funds. Fiat flows use existing licensed processors; on-chain settlement is **wallet-to-wallet** (or processor-mediated with no platform float). Any platform fee from the offer splits in the same settlement transaction.
 
 ## Federated bridge order
 
@@ -107,6 +108,7 @@ Specific entity structure, KYC scope, and DMCA/agent policies are **open questio
 - Nostr bridge: kind mapping, relay set, and how NIP-05 (or equivalent) links to subjects.
 - Compute marketplace SKU shape when sold beside a game offer (single checkout vs two offers).
 - Capability vocabulary on first HM-044 peering partners (catalog read vs lease handoff)—aligned with Hypermesh docs.
+- Recurring subscriptions on-chain: wallet-to-wallet has no natural pull payment; renewal may need a licensed processor, a streaming or allowance contract, or explicit user action each period.
 
 ## Non-goals (this document)
 
